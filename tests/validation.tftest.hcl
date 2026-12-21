@@ -179,9 +179,109 @@ run "rejects_bad_api_url" {
   command = plan
 
   variables {
-    api_url = "http://api.gslb.me/2.0"
+    api_url = "http://api.gslb.me/3.0"
     zones   = {}
   }
 
   expect_failures = [var.api_url]
+}
+
+run "rejects_geohost_ttl_below_api_minimum" {
+  command = plan
+
+  variables {
+    zones = {
+      "example.com" = {
+        contact_email = "a@example.com"
+        geohosts      = { www = { ttl = 14, targets = { "192.0.2.1" = {} } } }
+      }
+    }
+  }
+
+  expect_failures = [var.zones]
+}
+
+run "rejects_too_many_replies" {
+  command = plan
+
+  variables {
+    zones = {
+      "example.com" = {
+        contact_email = "a@example.com"
+        geohosts      = { www = { replies = 17, targets = { "192.0.2.1" = {} } } }
+      }
+    }
+  }
+
+  expect_failures = [var.zones]
+}
+
+run "rejects_weight_above_api_maximum" {
+  command = plan
+
+  variables {
+    zones = {
+      "example.com" = {
+        contact_email = "a@example.com"
+        geohosts      = { www = { targets = { "192.0.2.1" = { weight = 100 } } } }
+      }
+    }
+  }
+
+  expect_failures = [var.zones]
+}
+
+run "rejects_ipv6_target" {
+  command = plan
+
+  variables {
+    zones = {
+      "example.com" = {
+        contact_email = "a@example.com"
+        geohosts      = { www = { targets = { "2001:db8::1" = {} } } }
+      }
+    }
+  }
+
+  expect_failures = [var.zones]
+}
+
+run "rejects_alias_with_spaces" {
+  command = plan
+
+  variables {
+    zones = {
+      "example.com" = {
+        contact_email = "a@example.com"
+        geohosts      = { www = { targets = { "192.0.2.1" = { alias = "my server" } } } }
+      }
+    }
+  }
+
+  expect_failures = [var.zones]
+}
+
+run "accepts_fqdn_targets_and_api_limits" {
+  command = plan
+
+  variables {
+    zones = {
+      "example.com" = {
+        contact_email = "a@example.com"
+        vanity_dns    = true
+        geohosts = {
+          www = {
+            ttl     = 15
+            replies = 16
+            targets = { "app-1.example.net" = { alias = "", weight = 99, priority = 9999, schedule = 5 } }
+          }
+        }
+      }
+    }
+  }
+
+  assert {
+    condition     = join(",", output.geohosts["www.example.com"].targets) == "app-1.example.net"
+    error_message = "FQDN targets must be accepted"
+  }
 }

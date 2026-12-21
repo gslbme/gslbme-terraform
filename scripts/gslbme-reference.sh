@@ -19,7 +19,7 @@ case "$what" in
     ;;
 esac
 
-api=${GSLBME_API_URL:-${TF_VAR_api_url:-https://api.gslb.me/2.0}}
+api=${GSLBME_API_URL:-${TF_VAR_api_url:-https://api.gslb.me/3.0}}
 api=${api%/}
 user=${GSLBME_USERNAME:-${TF_VAR_gslbme_username:-}}
 pass=${GSLBME_PASSWORD:-${TF_VAR_gslbme_password:-}}

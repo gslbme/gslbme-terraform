@@ -7,7 +7,7 @@
 # Environment:
 #   ZONE_CREATE_JSON  body for POST /zone            (ensure only)
 #   ZONE_UPDATE_JSON  body for PUT  /zone/{name}     (ensure only)
-#   GSLBME_API_URL    default https://api.gslb.me/2.0 (falls back to TF_VAR_api_url)
+#   GSLBME_API_URL    default https://api.gslb.me/3.0 (falls back to TF_VAR_api_url)
 #   GSLBME_USERNAME   API username (falls back to TF_VAR_gslbme_username)
 #   GSLBME_PASSWORD   API password (falls back to TF_VAR_gslbme_password)
 #
@@ -27,7 +27,7 @@ case "$action" in
   *) usage ;;
 esac
 
-api=${GSLBME_API_URL:-${TF_VAR_api_url:-https://api.gslb.me/2.0}}
+api=${GSLBME_API_URL:-${TF_VAR_api_url:-https://api.gslb.me/3.0}}
 api=${api%/}
 user=${GSLBME_USERNAME:-${TF_VAR_gslbme_username:-}}
 pass=${GSLBME_PASSWORD:-${TF_VAR_gslbme_password:-}}
@@ -60,6 +60,7 @@ call() {
 }
 
 fail() {
+  [[ "$code" != 401 ]] || echo "authentication failed: check the username and the API password (it can differ from the web password)" >&2
   echo "error: $1 (HTTP $code)" >&2
   cat "$body" >&2
   echo >&2
@@ -68,15 +69,24 @@ fail() {
 
 ok() { [[ "$code" =~ ^2 ]] && grep -Eq '"returncode"[[:space:]]*:[[:space:]]*"?0"?' "$body"; }
 
+# True if the API itself says the object does not exist. Any other 404 means that api_url is wrong,
+# and must not be mistaken for a missing zone.
+not_found() { [[ "$code" == 404 ]] && grep -Eq '"returncode"[[:space:]]*:[[:space:]]*"?2"?[[:space:]]*[,}]' "$body"; }
+
 case "$action" in
   ensure)
     : "${ZONE_CREATE_JSON:?ZONE_CREATE_JSON is required}" "${ZONE_UPDATE_JSON:?ZONE_UPDATE_JSON is required}"
     call GET "/zone/$name"
     if [[ "$code" == 200 ]]; then
       echo "zone $name already exists, updating it in place"
+      # The API switches vanity DNS off when a PUT omits it: keep the zone's current setting.
+      if [[ "$ZONE_UPDATE_JSON" != *'"vanitydns"'* ]] &&
+        grep -Eq '"vanitydns"[[:space:]]*:[[:space:]]*"?true' "$body"; then
+        ZONE_UPDATE_JSON="${ZONE_UPDATE_JSON%\}},\"vanitydns\":\"true\"}"
+      fi
       call PUT "/zone/$name" "$ZONE_UPDATE_JSON"
       ok || fail "update of zone $name failed"
-    elif [[ "$code" == 404 ]]; then
+    elif not_found; then
       echo "zone $name not found, creating it"
       call POST "/zone" "$ZONE_CREATE_JSON"
       ok || fail "create of zone $name failed"
@@ -87,7 +97,7 @@ case "$action" in
     ;;
   delete)
     call DELETE "/zone/$name"
-    if [[ "$code" == 404 ]]; then
+    if not_found; then
       echo "zone $name is already gone"
     else
       ok || fail "delete of zone $name failed"

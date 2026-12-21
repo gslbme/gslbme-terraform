@@ -1,12 +1,12 @@
 # API mapping
 
-Base URL `https://api.gslb.me/2.0`, HTTP Basic auth, `Accept: application/json`.
-Reference: <https://docs.gslb.me/api-v2/>. All values are sent as JSON **strings**, as in the vendor examples.
+Base URL `https://api.gslb.me/3.0`, HTTP Basic auth, `Accept: application/json`.
+Reference: <https://docs.gslb.me/>. All values are sent as JSON **strings**, as in the vendor examples.
 
 | Operation | Resource | Request | Body (abridged) |
 |---|---|---|---|
-| Create zone | `zone` | `POST /zone` | `name, contactemail, active, ttl` |
-| Update zone | `zone` | `PUT /zone/{zone}` | `contactemail, active, ttl` |
+| Create zone | `zone` | `POST /zone` | `name, contactemail, active, ttl`, and `vanitydns` if set |
+| Update zone | `zone` | `PUT /zone/{zone}` | `contactemail, active, ttl, vanitydns` |
 | Read zone | `zone` | `GET /zone/{zone}` | |
 | Delete zone | `zone` | `DELETE /zone/{zone}` | |
 | Create geohost | `geohost` | `POST /geohost/{zone}` | `name, active, alerts[], howmanyreplies, lbalgorithm, ttl, cdn_*` |
@@ -18,7 +18,9 @@ Reference: <https://docs.gslb.me/api-v2/>. All values are sent as JSON **strings
 | Commit | `terraform_data.commit` | `POST /commit/geohost/{name}.{zone}` | none |
 
 Not used by the modules (but wrapped by `scripts/gslbme-reference.sh`): `GET /utils/checks`, `/utils/alerts`,
-`/utils/lbalgorithms`, `/utils/countries`. Not covered at all: records (`/record/{zone}`), statistics, reporting.
+`/utils/lbalgorithms`, `/utils/countries`; and by `scripts/gslbme-stats.sh`: `GET /statistics/zones`, `/statistics/zone/{zone}`,
+`/statistics/geohosts`, `/statistics/geohost/{geohost}`. Not covered at all: records (`/record/{zone}`), reporting,
+Prometheus endpoints (`/prometheus/zones`, `/prometheus/geohosts`: point your Prometheus server at them).
 
 ## How the `restapi` provider is configured
 

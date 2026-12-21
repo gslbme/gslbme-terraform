@@ -17,7 +17,7 @@ module "geohost" {
     "192.0.2.11" = { weight = 30, check_ids = ["29"], required_checks = 1 }
   }
 
-  api_url  = "https://api.gslb.me/2.0"
+  api_url  = "https://api.gslb.me/3.0"
   username = var.gslbme_username
   password = var.gslbme_password
 }
@@ -37,7 +37,7 @@ module "geohost" {
 | `alert_ids` | Alert ids to notify. | `list(string)` | `[]` | no |
 | `cdn` | Optional CDN offload object. | `object` | `null` | no |
 | `auto_commit` | Commit after changes. | `bool` | `true` | no |
-| `api_url` | API base URL (commit step). | `string` | `"https://api.gslb.me/2.0"` | no |
+| `api_url` | API base URL (commit step). | `string` | `"https://api.gslb.me/3.0"` | no |
 | `username` / `password` | Credentials for the commit step. | `string` | `null` | no |
 | `commit_script_path` | Override the commit helper path. | `string` | `null` | no |
 

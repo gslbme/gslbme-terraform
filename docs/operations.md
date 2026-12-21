@@ -28,7 +28,7 @@ anyway. Check before re-applying, otherwise the retry can fail with `already exi
 
 ```bash
 curl -si -u "$TF_VAR_gslbme_username:$TF_VAR_gslbme_password" \
-  https://api.gslb.me/2.0/target/<geohost>.<zone>/<address>
+  https://api.gslb.me/3.0/target/<geohost>.<zone>/<address>
 ```
 
 HTTP 200 means it exists: `terraform import` it (see below) or delete it in the GUI/API and re-apply. HTTP 404
@@ -60,6 +60,7 @@ also `module.geohost[...]` for each geohost in it. `tests/e2e.sh` exercises this
 ## Adopting existing objects (`import`)
 
 Zones need no import: an existing zone is adopted and updated automatically on apply (and deleted on destroy, like any managed zone).
+Deleting a zone deletes **everything** in it, including records and geohosts that Terraform does not manage.
 Geohosts and targets that already exist in GSLB.me can be brought under management without re-creating them. Write the
 matching configuration first, then import each object using `<path>/<id>`:
 
@@ -85,6 +86,30 @@ credentials. Do not edit it by hand except for `state rm` as above.
   (this repo ships none: run `terraform init` once and commit the generated file) and run `make check`.
 - **This repo**: read `CHANGELOG.md`. Changes that rename resources will include `moved` blocks.
 
+## Upgrading to 3.0 (API 3.0)
+
+The configuration calls of the API 3.0 take the same payloads as 2.0, so your `zones` variable normally stays as it is.
+
+1. If you set `api_url`, `TF_VAR_api_url` or `GSLBME_API_URL` to `https://api.gslb.me/2.0`, change it to
+   `https://api.gslb.me/3.0`. Otherwise the new default applies.
+2. Run `terraform plan`. Expect one in-place change per zone, on `terraform_data.zone` (the stored API URL).
+   Applying it changes nothing in GSLB.me.
+3. If the plan fails validation, a value is outside the range the API accepts (for example a target `weight` of 100).
+   The API would have refused it during apply.
+4. Zones with vanity DNS: earlier versions switched it **off** whenever they updated the zone. Check yours, and set
+   `vanity_dns = true` to turn it back on.
+
+## Statistics
+
+```bash
+scripts/gslbme-stats.sh zones                      # every zone, or: zones example.com
+scripts/gslbme-stats.sh geohosts www.example.com   # one geohost, or all without a name
+```
+
+Statistics are a script and not a data source because the counters change all the time: every plan would show a difference.
+For continuous monitoring, let Prometheus scrape `https://api.gslb.me/3.0/prometheus/zones` and `/geohosts`
+(HTTP Basic auth, at most one call every 300 seconds per endpoint).
+
 ## CI/CD
 
 `.github/workflows/ci.yml` runs on every PR for both Terraform and OpenTofu. `plan.yml` and `apply.yml` are
@@ -98,7 +123,7 @@ runs `terraform apply` then `scripts/gslbme-commit-all.sh`.
 (for example `tf-smoke.<your-domain>`) and the credentials in `TF_VAR_gslbme_*`:
 
 1. **Create** - `terraform apply`; then `terraform plan -detailed-exitcode` must exit 0.
-2. **Read** - `curl -u "$USER:$PASS" https://api.gslb.me/2.0/zone/<zone>` and `/geohost/<name>.<zone>` return the objects.
+2. **Read** - `curl -u "$USER:$PASS" https://api.gslb.me/3.0/zone/<zone>` and `/geohost/<name>.<zone>` return the objects.
 3. **Update** - change a TTL and a target weight, `terraform apply`; confirm the `PUT`s succeed and the new values are returned.
 4. **Delete a target** - remove one target, `terraform apply`, then `make commit-all`.
 5. **Destroy** - `terraform destroy`; the geohost must be deleted before the zone.

@@ -22,6 +22,7 @@ module "zone" {
   contact_email = each.value.contact_email
   ttl           = each.value.ttl
   active        = each.value.active
+  vanity_dns    = each.value.vanity_dns
 
   api_url  = var.api_url
   username = var.gslbme_username

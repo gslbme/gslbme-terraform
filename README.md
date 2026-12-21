@@ -2,9 +2,11 @@
 
 Provision [GSLB.me](https://www.gslb.me) **zones**, **geohosts** and **geohost targets** as code, with Terraform or OpenTofu.
 
-This repo drives the [GSLB.me REST API v2.0](https://docs.gslb.me/api-v2/) and wraps that in a small,
+This repo drives the [GSLB.me REST API v3.0](https://docs.gslb.me/) and wraps that in a small,
 validated, declarative interface: you describe zones and geohosts in one
 variable, and the modules take care of API paths, payload shapes, ordering and the commit step.
+
+> **Upgrading from an API 2.0 version?** See [Upgrading to 3.0](docs/operations.md#upgrading-to-30-api-30).
 
 ## Features
 
@@ -14,6 +16,7 @@ variable, and the modules take care of API paths, payload shapes, ordering and t
 - Correct ordering on create and destroy: zone → geohost → targets → commit; the reverse on destroy.
 - Works with Terraform ≥ 1.6 and OpenTofu ≥ 1.6.
 - CI for both tools, opt-in plan/apply pipelines with approval gate, Dependabot.
+- `scripts/gslbme-stats.sh` prints the API 3.0 query statistics of your zones and geohosts.
 - Self-contained test suite: no GSLB.me account needed to run `make check`.
 
 ## How it fits together
