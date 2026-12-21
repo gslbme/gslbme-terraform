@@ -18,6 +18,11 @@ variable "ttl" {
   description = "TTL of DNS answers for this geohost, in seconds."
   type        = number
   default     = 60
+
+  validation {
+    condition     = var.ttl >= 15 && var.ttl <= 86400
+    error_message = "ttl must be between 15 and 86400 seconds (GSLB.me API limit)."
+  }
 }
 
 variable "algorithm" {
@@ -30,6 +35,11 @@ variable "replies" {
   description = "Number of addresses returned in each DNS reply."
   type        = number
   default     = 1
+
+  validation {
+    condition     = var.replies >= 1 && var.replies <= 16
+    error_message = "replies must be between 1 and 16 (GSLB.me API limit)."
+  }
 }
 
 variable "alert_ids" {
@@ -51,6 +61,11 @@ variable "cdn" {
   validation {
     condition     = var.cdn == null ? true : length(trimspace(var.cdn.cname)) > 0
     error_message = "cdn.cname must not be empty (the API rejects an empty CDN CNAME)."
+  }
+
+  validation {
+    condition     = var.cdn == null ? true : (var.cdn.offload_percentage >= 1 && var.cdn.offload_percentage <= 100)
+    error_message = "cdn.offload_percentage must be between 1 and 100 (GSLB.me API limit)."
   }
 }
 
@@ -77,6 +92,17 @@ variable "targets" {
     ])
     error_message = "required_checks must be between 1 and 9999 (GSLB.me API limit)."
   }
+
+  validation {
+    condition = alltrue(flatten([
+      for t in values(var.targets) : [
+        t.priority == null ? true : (t.priority >= 1 && t.priority <= 9999),
+        t.weight == null ? true : (t.weight >= 1 && t.weight <= 99),
+        t.schedule == null ? true : (t.schedule >= 5 && t.schedule <= 86400),
+      ]
+    ]))
+    error_message = "priority must be 1-9999, weight 1-99 and schedule 5-86400 seconds (GSLB.me API limits)."
+  }
 }
 
 variable "auto_commit" {
@@ -88,7 +114,7 @@ variable "auto_commit" {
 variable "api_url" {
   description = "GSLB.me REST API base URL (used by the commit step)."
   type        = string
-  default     = "https://api.gslb.me/2.0"
+  default     = "https://api.gslb.me/3.0"
 }
 
 variable "username" {

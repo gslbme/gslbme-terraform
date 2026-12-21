@@ -20,7 +20,7 @@ and the same geohost name can exist in several zones. `module.geohost` has `depe
 ```mermaid
 sequenceDiagram
   participant TF as Terraform
-  participant API as api.gslb.me/2.0
+  participant API as api.gslb.me/3.0
   TF->>API: POST /zone (live immediately)
   TF->>API: POST /geohost/{zone}
   TF->>API: POST /target/{geohost} (one per target)
@@ -61,18 +61,18 @@ Debug logging (`TF_LOG=DEBUG`) prints the `Authorization` header; don't enable i
 
 ## Assumptions to confirm on your first real apply
 
-These come from the public API docs. The mock in `tests/mock-api/` reproduces the behaviour observed so far
-(required fields, `newname`, id ranges), but it is not the real service, so confirm the following on a real
-account (use a throw-away zone):
+The mock in `tests/mock-api/` follows the source of the API 3.0, but it is not the real service. The source
+confirms these points, on which the modules rely:
 
-1. `GET /geohost/{fqdn}` and `GET /target/...` return the object (HTTP 200) **before** it is committed;
-   the provider reads each object right after creating it.
-2. Deleting the last target of a geohost, and deleting a geohost that still has targets, is allowed
-   (destroy deletes targets first, then the geohost).
-3. A geohost removed from a zone with `DELETE` is gone immediately, as documented.
+1. `GET /geohost/{fqdn}` and `GET /target/...` return the object **before** it is committed.
+2. Deleting the last target of a geohost, or a geohost that still has targets, is allowed.
+3. `DELETE /geohost/...` takes effect immediately.
 4. `alerts: []` on `PUT` clears the alert list.
-5. Sending fields as JSON strings is accepted for numeric fields (it matches every example in the vendor docs).
-6. The API tolerates the request rate set by `rate_limit` (default 5/s).
+5. Numeric fields are accepted as JSON strings.
 
-If one of these fails, the error comes straight from the API; see [troubleshooting](troubleshooting.md) and please
+Not confirmed: that the live service tolerates the request rate set by `rate_limit` (default 5/s), and a full
+create/update/delete cycle against `api.gslb.me/3.0` (use a throw-away zone, see
+[operations](operations.md#verifying-crud-against-the-live-api)).
+
+If something fails, the error comes straight from the API; see [troubleshooting](troubleshooting.md) and please
 open an issue so the modules and this list can be corrected.

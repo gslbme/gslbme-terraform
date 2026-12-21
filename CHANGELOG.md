@@ -6,7 +6,33 @@ All notable changes are documented here. Format based on
 
 ## [Unreleased]
 
+## [3.0.0]
+
+The modules now use the GSLB.me REST API 3.0. The version number follows the API version.
+See [Upgrading to 3.0](docs/operations.md#upgrading-to-30-api-30).
+
+### Added
+- `scripts/gslbme-stats.sh`: statistics of one zone or geohost, or of all of them. It needs the API 3.0.
+- `vanity_dns` on zones.
+
+### Changed
+- The default `api_url` is `https://api.gslb.me/3.0`. The API 2.0 still works if you set `api_url`, except for the statistics.
+- Values that the API refuses now fail at plan time: geohost `ttl` below 15, `replies` above 16,
+  `cdn.offload_percentage` 0, `priority`, `weight` or `schedule` out of range, IPv6 or malformed target addresses and aliases.
+- The mock API follows the API 3.0 source: value ranges, 401 answers, vanity DNS, zone deletion, statistics.
+- `make shellcheck` also covers the zone helper.
+- `tests/mock-api/server.py` now enforces the rules the real API was observed to apply: all `cdn_*`
+  fields on geohost POST/PUT, all target fields on target POST/PUT, `requiredchecks` in 1-9999, and
+  `newname` on target PUT (HTTP 500 without it). The three bugs fixed above are therefore caught by
+  `make e2e` instead of only by a live account.
+- Comment in the root `main.tf` no longer claims the name servers are read from the API; they are a
+  fixed list.
+
 ### Fixed
+- Updating a zone, or adopting an existing one, silently switched its vanity DNS off. The setting is now kept unless you set `vanity_dns`.
+- Destroying a zone with a wrong `api_url` reported success (`already gone`) and dropped it from the state. A 404 that does
+  not come from the API is now an error.
+- The zone and commit helpers say so when the credentials are wrong (401).
 - Zones are now create-or-update: an existing zone is adopted and updated in place instead of failing with
   `Zone already exists`. The zone is now `terraform_data` instead of `restapi_object`; a zone already in state needs
   `terraform state rm 'module.zone["<zone>"].restapi_object.zone'` once, the next apply adopts it.
@@ -26,14 +52,6 @@ All notable changes are documented here. Format based on
   geohost had several targets: Terraform created them in parallel and the API failed one of the
   concurrent writes to the same geohost. `make apply` and the Apply workflow now run with
   `-parallelism=1`.
-
-### Changed
-- `tests/mock-api/server.py` now enforces the rules the real API was observed to apply: all `cdn_*`
-  fields on geohost POST/PUT, all target fields on target POST/PUT, `requiredchecks` in 1-9999, and
-  `newname` on target PUT (HTTP 500 without it). The three bugs fixed above are therefore caught by
-  `make e2e` instead of only by a live account.
-- Comment in the root `main.tf` no longer claims the name servers are read from the API; they are a
-  fixed list.
 
 ## [0.1.0] - 2026-12-10
 

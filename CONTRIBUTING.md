@@ -22,7 +22,7 @@ No GSLB.me account or credentials are needed.
 | End-to-end lifecycle | `tests/e2e.sh` + `tests/mock-api/server.py` | Real provider + modules: create order, payloads, no-op re-plan, update, target removal, commit-all, recovery, destroy order |
 | Lint | tflint, shellcheck | Style and common mistakes |
 
-The mock is built from <https://docs.gslb.me/api-v2/>. When you learn how the real API behaves differently, fix the
+The mock is built from <https://docs.gslb.me/> and the API 3.0 source. When you learn how the real API behaves differently, fix the
 mock **and** the docs together. Changes that touch resource wiring must keep `make e2e` green and consider
 update, removal and destroy, not just create.
 

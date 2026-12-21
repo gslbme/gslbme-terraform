@@ -2,11 +2,16 @@ locals {
   zone_script = "${path.module}/files/zone.sh"
 
   # The API wants every value as a string. PUT /zone/{name} does not accept `name`.
-  zone_update = {
-    contactemail = var.contact_email
-    active       = tostring(var.active)
-    ttl          = tostring(var.ttl)
-  }
+  # `vanitydns` is sent only when set. The API turns vanity DNS off when a PUT omits it, so
+  # zone.sh then fills in the zone's current value.
+  zone_update = merge(
+    {
+      contactemail = var.contact_email
+      active       = tostring(var.active)
+      ttl          = tostring(var.ttl)
+    },
+    var.vanity_dns == null ? {} : { vanitydns = tostring(var.vanity_dns) }
+  )
   zone_create = merge(local.zone_update, { name = var.name })
 }
 
@@ -16,7 +21,7 @@ locals {
 # GUI, by an earlier run, ...) is adopted and updated in place instead of failing with
 # "Zone already exists" (HTTP 403, returncode 6). A plain restapi_object cannot do that,
 # so the zone is managed by a small curl helper, like the geohost commit step.
-# Runs on create and whenever contact_email, ttl or active change.
+# Runs on create and whenever contact_email, ttl, active or vanity_dns change.
 resource "terraform_data" "upsert" {
   triggers_replace = sha256(jsonencode(local.zone_create))
 

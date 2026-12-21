@@ -27,7 +27,8 @@ module "zone" {
 | `contact_email` | Zone contact e-mail (SOA postmaster). | `string` | n/a | yes |
 | `ttl` | Default zone TTL in seconds (5-86400). | `number` | `3600` | no |
 | `active` | Whether the zone is served. | `bool` | `true` | no |
-| `api_url` | GSLB.me API base URL. | `string` | `https://api.gslb.me/2.0` | no |
+| `vanity_dns` | Use vanity name servers. Null: off for a new zone, unchanged for an existing one. | `bool` | `null` | no |
+| `api_url` | GSLB.me API base URL. | `string` | `https://api.gslb.me/3.0` | no |
 | `username` / `password` | API credentials for the helper script. | `string` | `null` | no |
 
 ## Outputs

@@ -6,6 +6,6 @@
 #
 # Zone/geohost definitions live in zones.auto.tfvars (see zones.auto.tfvars.example).
 
-# api_url     = "https://api.gslb.me/2.0"
+# api_url     = "https://api.gslb.me/3.0"
 # rate_limit  = 5
 # auto_commit = true
