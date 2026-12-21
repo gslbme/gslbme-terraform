@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: validate + test (${{ matrix.tool }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [terraform, tofu]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        if: matrix.tool == 'terraform'
+        with:
+          terraform_wrapper: false
+
+      - uses: opentofu/setup-opentofu@v1
+        if: matrix.tool == 'tofu'
+        with:
+          tofu_wrapper: false
+
+      - name: Format
+        run: make fmt-check TF=${{ matrix.tool }}
+
+      - name: Validate
+        run: make validate TF=${{ matrix.tool }}
+
+      - name: Unit tests (mocked provider)
+        run: make test TF=${{ matrix.tool }}
+
+      - name: End-to-end lifecycle against the mock API
+        run: make e2e TF=${{ matrix.tool }}
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: terraform-linters/setup-tflint@v4
+
+      - name: tflint
+        run: |
+          tflint --init
+          make lint
+
+      - name: shellcheck
+        run: make shellcheck

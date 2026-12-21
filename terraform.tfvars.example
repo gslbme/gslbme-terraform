@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (git-ignored) ONLY for non-secret settings.
+# Credentials belong in the environment:
+#
+#   export TF_VAR_gslbme_username='you@example.com'
+#   export TF_VAR_gslbme_password='...'
+#
+# Zone/geohost definitions live in zones.auto.tfvars (see zones.auto.tfvars.example).
+
+# api_url     = "https://api.gslb.me/2.0"
+# rate_limit  = 5
+# auto_commit = true

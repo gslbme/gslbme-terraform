@@ -1,0 +1,43 @@
+# Opt-in: shows `terraform plan` in the job summary of every pull request that touches
+# the configuration. Enable by setting the repository variable GSLBME_CD_ENABLED=true,
+# committing a backend.tf (remote state!) and adding the secrets GSLBME_USERNAME and
+# GSLBME_PASSWORD. Not run for forks (secrets are unavailable there).
+name: Plan
+
+on:
+  pull_request:
+    paths:
+      - "**.tf"
+      - "**.tfvars"
+      - ".github/workflows/plan.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    if: ${{ vars.GSLBME_CD_ENABLED == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    env:
+      TF_VAR_gslbme_username: ${{ secrets.GSLBME_USERNAME }}
+      TF_VAR_gslbme_password: ${{ secrets.GSLBME_PASSWORD }}
+      TF_IN_AUTOMATION: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - run: terraform init -input=false
+
+      - name: Plan
+        id: plan
+        run: |
+          set -o pipefail
+          terraform plan -input=false -no-color -lock-timeout=60s | tee plan.txt
+          {
+            echo '## terraform plan'
+            echo '```'
+            cat plan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

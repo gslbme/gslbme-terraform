@@ -1,0 +1,16 @@
+# Copy to backend.tf and adjust (it holds no secrets, so commit it). Remote state with
+# locking is REQUIRED for CI/CD: the state is the only record of what Terraform manages (see
+# docs/operations.md, "Drift and state").
+#
+# S3 native locking needs Terraform >= 1.10 / OpenTofu >= 1.10.
+terraform {
+  backend "s3" {
+    bucket       = "my-terraform-state"
+    key          = "gslbme/terraform.tfstate"
+    region       = "eu-west-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}
+
+# Alternatives: gcs, azurerm, "http" (GitLab-managed state), Terraform Cloud `cloud {}` block.

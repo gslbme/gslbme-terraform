@@ -1,0 +1,43 @@
+# Opt-in continuous delivery. Applies on merge to main, then publishes (commits) every
+# geohost. Same prerequisites as plan.yml, plus a GitHub Environment named "production"
+# with required reviewers so that nothing reaches DNS without a human approving it.
+name: Apply
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**.tf"
+      - "**.tfvars"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gslbme-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: ${{ vars.GSLBME_CD_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      TF_VAR_gslbme_username: ${{ secrets.GSLBME_USERNAME }}
+      TF_VAR_gslbme_password: ${{ secrets.GSLBME_PASSWORD }}
+      TF_IN_AUTOMATION: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - run: terraform init -input=false
+
+      - name: Apply
+        run: terraform apply -input=false -auto-approve -lock-timeout=60s
+
+      # Publishes removals of targets too (see docs/operations.md, "Commit semantics").
+      - name: Commit all geohosts
+        run: scripts/gslbme-commit-all.sh

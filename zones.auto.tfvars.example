@@ -1,0 +1,25 @@
+# Copy to zones.auto.tfvars and commit it: this file IS your infrastructure definition.
+# More scenarios: examples/*.tfvars
+
+zones = {
+  "example.com" = {
+    contact_email = "hostmaster@example.com"
+
+    geohosts = {
+      www = {
+        algorithm = "geolb.roundrobin"
+        ttl       = 60
+        replies   = 2
+
+        targets = {
+          "192.0.2.10" = {
+            active = true
+          }
+          "192.0.2.11" = {
+            active = true
+          }
+        }
+      }
+    }
+  }
+}
