@@ -24,7 +24,7 @@ jobs:
       TF_IN_AUTOMATION: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_wrapper: false
 
