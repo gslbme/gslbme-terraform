@@ -122,4 +122,4 @@ Run `make help`. The important ones: `make plan`, `make apply`, `make commit-all
 
 ## License
 
-[MIT](LICENSE)
+Apache License, Version 2.0 — see [LICENSE](/LICENSE)
