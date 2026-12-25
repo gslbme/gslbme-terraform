@@ -25,10 +25,16 @@ variable "active" {
   default     = true
 }
 
+variable "vanity_dns" {
+  description = "Whether the zone uses vanity name servers (ns1/ns2.<zone>). Null: off for a new zone, unchanged for an existing one."
+  type        = bool
+  default     = null
+}
+
 variable "api_url" {
   description = "GSLB.me REST API base URL (used by the zone helper script)."
   type        = string
-  default     = "https://api.gslb.me/2.0"
+  default     = "https://api.gslb.me/3.0"
 }
 
 variable "username" {

@@ -30,7 +30,7 @@ e2e: ## Full apply/update/destroy lifecycle against the local mock API
 	TF_BIN=$(TF) tests/e2e.sh
 
 shellcheck: ## Lint the shell scripts
-	shellcheck scripts/*.sh modules/geohost/files/*.sh tests/e2e.sh
+	shellcheck scripts/*.sh modules/*/files/*.sh tests/e2e.sh
 
 lint: ## Run tflint on the root and all modules
 	tflint --recursive

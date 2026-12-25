@@ -36,7 +36,7 @@ jobs:
       - run: terraform init -input=false
 
       - name: Apply
-        run: terraform apply -input=false -auto-approve -lock-timeout=60s
+        run: terraform apply -input=false -auto-approve -lock-timeout=60s -parallelism=1
 
       # Publishes removals of targets too (see docs/operations.md, "Commit semantics").
       - name: Commit all geohosts

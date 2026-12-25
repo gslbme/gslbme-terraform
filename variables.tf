@@ -15,7 +15,7 @@ variable "gslbme_password" {
 variable "api_url" {
   description = "Base URL of the GSLB.me REST API (HTTPS only)."
   type        = string
-  default     = "https://api.gslb.me/2.0"
+  default     = "https://api.gslb.me/3.0"
 
   validation {
     condition     = startswith(var.api_url, "https://") && !endswith(var.api_url, "/")
@@ -56,6 +56,7 @@ variable "zones" {
     contact_email = string
     ttl           = optional(number, 3600)
     active        = optional(bool, true)
+    vanity_dns    = optional(bool)
 
     geohosts = optional(map(object({
       active    = optional(bool, true)
@@ -120,10 +121,10 @@ variable "zones" {
   validation {
     condition = alltrue(flatten([
       for z in values(var.zones) : [
-        for g in values(z.geohosts) : g.ttl >= 1 && g.ttl <= 86400 && g.replies >= 1
+        for g in values(z.geohosts) : g.ttl >= 15 && g.ttl <= 86400 && g.replies >= 1 && g.replies <= 16
       ]
     ]))
-    error_message = "Geohost ttl must be 1-86400 seconds and replies must be at least 1."
+    error_message = "Geohost ttl must be 15-86400 seconds and replies must be 1-16 (GSLB.me API limits)."
   }
 
   validation {
@@ -139,11 +140,14 @@ variable "zones" {
     condition = alltrue(flatten([
       for z in values(var.zones) : [
         for g in values(z.geohosts) : [
-          for addr in keys(g.targets) : can(regex("^[^\\s/]+$", addr))
+          for addr, t in g.targets : [
+            for v in [addr, t.alias == null || t.alias == "" ? addr : t.alias] :
+            can(regex("^(\\*\\.)?[0-9A-Za-z_]([0-9A-Za-z._-]*[0-9A-Za-z_])?$", v)) && !can(regex("\\.\\.|--", v)) && length(v) <= 128
+          ]
         ]
       ]
     ]))
-    error_message = "Target keys are addresses (IP or FQDN) and must not contain whitespace or slashes."
+    error_message = "Target addresses (map keys) and aliases must be IPv4 addresses or FQDNs: letters, digits, '.', '-' and '_', at most 128 characters, no \"--\". The GSLB.me API rejects anything else, including IPv6 addresses."
   }
 
   validation {
@@ -171,10 +175,10 @@ variable "zones" {
   validation {
     condition = alltrue(flatten([
       for z in values(var.zones) : [
-        for g in values(z.geohosts) : g.cdn == null ? true : (g.cdn.offload_percentage >= 0 && g.cdn.offload_percentage <= 100)
+        for g in values(z.geohosts) : g.cdn == null ? true : (g.cdn.offload_percentage >= 1 && g.cdn.offload_percentage <= 100)
       ]
     ]))
-    error_message = "cdn.offload_percentage must be between 0 and 100."
+    error_message = "cdn.offload_percentage must be between 1 and 100 (GSLB.me API limit)."
   }
 
   validation {
@@ -186,5 +190,20 @@ variable "zones" {
       ]
     ]))
     error_message = "Target required_checks must be between 1 and 9999 (GSLB.me API limit)."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for z in values(var.zones) : [
+        for g in values(z.geohosts) : [
+          for t in values(g.targets) : [
+            t.priority == null ? true : (t.priority >= 1 && t.priority <= 9999),
+            t.weight == null ? true : (t.weight >= 1 && t.weight <= 99),
+            t.schedule == null ? true : (t.schedule >= 5 && t.schedule <= 86400),
+          ]
+        ]
+      ]
+    ]))
+    error_message = "Target priority must be 1-9999, weight 1-99 and schedule 5-86400 seconds (GSLB.me API limits)."
   }
 }

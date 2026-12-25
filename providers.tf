@@ -1,4 +1,4 @@
-# Every resource in this repo is a `restapi_object` talking to the GSLB.me REST API v2.0 (HTTP Basic auth).
+# Every resource in this repo is a `restapi_object` talking to the GSLB.me REST API v3.0 (HTTP Basic auth).
 provider "restapi" {
   uri      = var.api_url
   username = var.gslbme_username
